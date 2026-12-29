@@ -37,6 +37,8 @@ class CaptureService : Service(), TextToSpeech.OnInitListener {
         const val EXTRA_RESULT_DATA = "result_data"
         const val ACTION_TOGGLE_PAUSE = "com.lectordialogos.PAUSE"
         const val ACTION_STOP = "com.lectordialogos.STOP"
+        const val ACTION_TEST_VOICE = "com.lectordialogos.TEST_VOICE"
+        const val ACTION_REGION_UPDATED = "com.lectordialogos.REGION_UPDATED"
         private const val CHANNEL_ID = "lector_capture"
     }
     private var projection: MediaProjection? = null
@@ -67,6 +69,8 @@ class CaptureService : Service(), TextToSpeech.OnInitListener {
                 return START_STICKY
             }
             ACTION_STOP -> { stopCapture(); stopSelf(); return START_NOT_STICKY }
+            ACTION_TEST_VOICE -> { paused = false; speakText("La voz de LectorDialogos está activa. Estoy listo para leer los diálogos."); return START_STICKY }
+            ACTION_REGION_UPDATED -> { lastText = ""; candidateText = ""; candidateCount = 0; paused = false; Log.i("LectorDialogos", "Nueva zona seleccionada; reiniciando detección OCR"); android.widget.Toast.makeText(this, "Zona activada. Buscando texto para leer…", android.widget.Toast.LENGTH_SHORT).show(); return START_STICKY }
         }
         @Suppress("DEPRECATION")
         val data = intent?.getParcelableExtra<Intent>(EXTRA_RESULT_DATA)
@@ -95,9 +99,9 @@ class CaptureService : Service(), TextToSpeech.OnInitListener {
         val manager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
         projection = manager.getMediaProjection(resultCode, data)
         projection?.registerCallback(object : MediaProjection.Callback() { override fun onStop() { stopSelf() } }, workerHandler)
+        imageReader?.setOnImageAvailableListener({ reader -> processFrame(reader) }, workerHandler)
         virtualDisplay = projection?.createVirtualDisplay("LectorDialogos", metrics.widthPixels, metrics.heightPixels, metrics.densityDpi, DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, imageReader?.surface, null, workerHandler)
             ?: throw IllegalStateException("Android no creó la pantalla virtual")
-        imageReader?.setOnImageAvailableListener({ reader -> processFrame(reader) }, workerHandler)
         Log.i("LectorDialogos", "Captura y OCR preparados. Pantalla: ${metrics.widthPixels}x${metrics.heightPixels}")
     }
 
@@ -135,7 +139,7 @@ class CaptureService : Service(), TextToSpeech.OnInitListener {
                         if (text == candidateText) candidateCount++ else { candidateText = text; candidateCount = 1 }
                         if (candidateCount >= 2 && text != lastText) {
                             val newDialogue = getNewDialogueText(lastText, text); lastText = text
-                            if (!paused && newDialogue.isNotBlank()) speakText(newDialogue)
+                            if (!paused && newDialogue.isNotBlank()) { Log.i("LectorDialogos", "Texto estable detectado; enviando a voz"); speakText(newDialogue) }
                         }
                     }
                 }
