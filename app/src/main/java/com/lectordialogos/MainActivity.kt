@@ -33,7 +33,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         val root = LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; gravity=Gravity.CENTER; setPadding(24,24,24,24) }
         root.addView(TextView(this).apply { text="LectorDialogos"; textSize=27f; gravity=Gravity.CENTER })
-        root.addView(TextView(this).apply { text="Primero inicia la captura. Android pedirá permiso. Después toca el botón flotante 📖 y selecciona la zona."; textSize=15f; gravity=Gravity.CENTER; setPadding(0,14,0,16) })
+        root.addView(TextView(this).apply { text="Inicia la captura y abre Summertime Saga. La lectura automática buscará los diálogos en la parte inferior. También puedes elegir una zona manual desde el botón flotante 📖."; textSize=15f; gravity=Gravity.CENTER; setPadding(0,14,0,16) })
         root.addView(actionButton("INICIAR LECTURA") { startReadingFlow() })
         root.addView(actionButton("Detener lectura") { startService(Intent(this, CaptureService::class.java).setAction(CaptureService.ACTION_STOP)) })
         root.addView(TextView(this).apply { text="Voz para leer"; textSize=17f; setPadding(0,18,0,4) })
@@ -160,7 +160,7 @@ class MainActivity : Activity() {
                 val i=Intent(this,CaptureService::class.java).putExtra(CaptureService.EXTRA_RESULT_CODE,resultCode).putExtra(CaptureService.EXTRA_RESULT_DATA,data)
                 if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.O) startForegroundService(i) else startService(i)
                 startService(Intent(this,OverlayService::class.java))
-                Toast.makeText(this,"Captura activa. Toca 📖 y selecciona la zona de diálogo.",Toast.LENGTH_LONG).show()
+                Toast.makeText(this,"Captura activa. Abre Summertime Saga: la lectura automática de diálogos está preparada. Toca 📖 para cambiar el modo.",Toast.LENGTH_LONG).show()
             } else Toast.makeText(this,"No se concedió el permiso de captura. No se puede leer la pantalla.",Toast.LENGTH_LONG).show()
         }
     }
