@@ -140,7 +140,12 @@ class MainActivity : Activity() {
             Toast.makeText(this,"Activa 'Mostrar sobre otras aplicaciones' y vuelve aquí.",Toast.LENGTH_LONG).show()
             return
         }
-        requestCapturePermission()
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Compartir pantalla")
+            .setMessage("Cuando Android pregunte qué deseas compartir, elige Toda la pantalla o Pantalla completa, no Una sola aplicación. Así LectorDialogos podrá detectar los diálogos de otras aplicaciones.")
+            .setPositiveButton("Continuar") { _, _ -> requestCapturePermission() }
+            .setNegativeButton("Cancelar", null)
+            .show()
     }
     override fun onResume(){ super.onResume(); if(pendingCapture && Settings.canDrawOverlays(this)){ pendingCapture=false; requestCapturePermission() } }
     private fun requestCapturePermission(){
