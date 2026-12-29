@@ -1,6 +1,7 @@
 package com.lectordialogos
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -60,6 +61,7 @@ class RegionSelectorView(context: Context, private val onDone: () -> Unit) : Vie
                     .putInt("left", left).putInt("top", top).putInt("right", right).putInt("bottom", bottom)
                     .putBoolean("normalizedRegion", true).apply()
                 Toast.makeText(context, "Zona guardada.", Toast.LENGTH_SHORT).show()
+                context.startService(Intent(context, CaptureService::class.java).setAction(CaptureService.ACTION_REGION_UPDATED))
                 onDone(); return true
             }
         }
