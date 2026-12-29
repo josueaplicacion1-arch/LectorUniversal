@@ -127,13 +127,16 @@ class CaptureService : Service(), TextToSpeech.OnInitListener {
             val bottomValue = if (normalized) rawBottom * full.height / 10000 else rawBottom
             val left = leftValue.coerceIn(0, full.width - 1); val top = topValue.coerceIn(0, full.height - 1)
             val right = rightValue.coerceIn(left + 1, full.width); val bottom = bottomValue.coerceIn(top + 1, full.height)
-            Log.d("LectorDialogos", "Recorte OCR: ($left,$top)-($right,$bottom) en ${full.width}x${full.height}")
+            Log.i("LectorDialogos", "Captura recibida: ${full.width}x${full.height}; región normalizada=$normalized ($rawLeft,$rawTop)-($rawRight,$rawBottom); recorte=($left,$top)-($right,$bottom)")
             crop = Bitmap.createBitmap(full, left, top, right - left, bottom - top); full.recycle()
             val captured = crop ?: run { processing.set(false); return }
             recognizer.process(InputImage.fromBitmap(captured, 0))
                 .addOnSuccessListener { result ->
                     val text = result.text.lines().map { it.trim() }.filter { it.isNotEmpty() }.joinToString(". ").replace(Regex("\\s+"), " ").trim()
-                    if (text.isBlank()) { candidateText = ""; candidateCount = 0 }
+                    if (text.isBlank()) {
+                        candidateText = ""; candidateCount = 0
+                        Log.d("LectorDialogos", "OCR activo pero no encontró texto en el recorte ${captured.width}x${captured.height}")
+                    }
                     else {
                         Log.d("LectorDialogos", "OCR detectó: $text")
                         if (text == candidateText) candidateCount++ else { candidateText = text; candidateCount = 1 }
@@ -143,7 +146,7 @@ class CaptureService : Service(), TextToSpeech.OnInitListener {
                         }
                     }
                 }
-                .addOnFailureListener { error -> Log.e("LectorDialogos", "Falló el reconocimiento OCR", error) }
+                .addOnFailureListener { error -> Log.e("LectorDialogos", "Falló el reconocimiento OCR en el recorte ${captured.width}x${captured.height}", error) }
                 .addOnCompleteListener { captured.recycle(); processing.set(false) }
         } catch (error: Exception) {
             runCatching { image.close() }; crop?.recycle(); processing.set(false)
