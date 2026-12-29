@@ -39,7 +39,6 @@ class CaptureService : Service(), TextToSpeech.OnInitListener {
         const val ACTION_STOP = "com.lectordialogos.STOP"
         const val ACTION_TEST_VOICE = "com.lectordialogos.TEST_VOICE"
         const val ACTION_REGION_UPDATED = "com.lectordialogos.REGION_UPDATED"
-        const val ACTION_AUTO_MODE = "com.lectordialogos.AUTO_MODE"
         private const val CHANNEL_ID = "lector_capture"
     }
     private var projection: MediaProjection? = null
@@ -72,13 +71,6 @@ class CaptureService : Service(), TextToSpeech.OnInitListener {
             ACTION_STOP -> { stopCapture(); stopSelf(); return START_NOT_STICKY }
             ACTION_TEST_VOICE -> { paused = false; speakText("La voz de LectorDialogos está activa. Estoy listo para leer los diálogos."); return START_STICKY }
             ACTION_REGION_UPDATED -> { lastText = ""; candidateText = ""; candidateCount = 0; paused = false; Log.i("LectorDialogos", "Nueva zona seleccionada; reiniciando detección OCR"); android.widget.Toast.makeText(this, "Zona activada. Buscando texto para leer…", android.widget.Toast.LENGTH_SHORT).show(); return START_STICKY }
-            ACTION_AUTO_MODE -> {
-                getSharedPreferences("reader", Context.MODE_PRIVATE).edit().putBoolean("autoSummertime", true).apply()
-                lastText = ""; candidateText = ""; candidateCount = 0; paused = false
-                android.widget.Toast.makeText(this, "Modo Summertime Saga activado. Leeré los diálogos automáticamente.", android.widget.Toast.LENGTH_LONG).show()
-                Log.i("LectorDialogos", "Modo automático Summertime Saga activado")
-                return START_STICKY
-            }
         }
         @Suppress("DEPRECATION")
         val data = intent?.getParcelableExtra<Intent>(EXTRA_RESULT_DATA)
@@ -102,7 +94,7 @@ class CaptureService : Service(), TextToSpeech.OnInitListener {
         @Suppress("DEPRECATION")
         (getSystemService(WINDOW_SERVICE) as WindowManager).defaultDisplay.getRealMetrics(metrics)
         val readerPrefs = getSharedPreferences("reader", Context.MODE_PRIVATE)
-        if (!readerPrefs.contains("autoSummertime")) readerPrefs.edit().putBoolean("autoSummertime", true).apply()
+        readerPrefs.edit().putBoolean("autoSummertime", false).apply()
         worker = HandlerThread("lector-ocr").also { it.start() }
         workerHandler = Handler(worker!!.looper)
         imageReader = ImageReader.newInstance(metrics.widthPixels, metrics.heightPixels, android.graphics.PixelFormat.RGBA_8888, 3)
@@ -127,28 +119,28 @@ class CaptureService : Service(), TextToSpeech.OnInitListener {
             padded.copyPixelsFromBuffer(plane.buffer); image.close()
             val full = Bitmap.createBitmap(padded, 0, 0, image.width, image.height); padded.recycle()
             val prefs = getSharedPreferences("reader", Context.MODE_PRIVATE)
-            val autoMode = prefs.getBoolean("autoSummertime", false)
             val normalized = prefs.getBoolean("normalizedRegion", false)
-            val rawLeft = if (autoMode) 1600 else prefs.getInt("left", 0)
-            val rawTop = if (autoMode) 7900 else prefs.getInt("top", 0)
-            val rawRight = if (autoMode) 8400 else prefs.getInt("right", if (normalized) 10000 else full.width)
-            val rawBottom = if (autoMode) 9900 else prefs.getInt("bottom", if (normalized) 10000 else full.height)
-            val leftValue = if (autoMode || normalized) rawLeft * full.width / 10000 else rawLeft
-            val topValue = if (autoMode || normalized) rawTop * full.height / 10000 else rawTop
-            val rightValue = if (autoMode || normalized) rawRight * full.width / 10000 else rawRight
-            val bottomValue = if (autoMode || normalized) rawBottom * full.height / 10000 else rawBottom
+            val rawLeft = prefs.getInt("left", 0)
+            val rawTop = prefs.getInt("top", 0)
+            val rawRight = prefs.getInt("right", if (normalized) 10000 else full.width)
+            val rawBottom = prefs.getInt("bottom", if (normalized) 10000 else full.height)
+            val leftValue = if (normalized) rawLeft * full.width / 10000 else rawLeft
+            val topValue = if (normalized) rawTop * full.height / 10000 else rawTop
+            val rightValue = if (normalized) rawRight * full.width / 10000 else rawRight
+            val bottomValue = if (normalized) rawBottom * full.height / 10000 else rawBottom
             val left = leftValue.coerceIn(0, full.width - 1); val top = topValue.coerceIn(0, full.height - 1)
             val right = rightValue.coerceIn(left + 1, full.width); val bottom = bottomValue.coerceIn(top + 1, full.height)
-            Log.i("LectorDialogos", "Captura recibida: ${full.width}x${full.height}; región normalizada=$normalized ($rawLeft,$rawTop)-($rawRight,$rawBottom); recorte=($left,$top)-($right,$bottom)")
+            Log.i("LectorDialogos", "Captura recibida: ${full.width}x${full.height}; región manual normalizada=$normalized ($rawLeft,$rawTop)-($rawRight,$rawBottom); recorte=($left,$top)-($right,$bottom)")
             crop = Bitmap.createBitmap(full, left, top, right - left, bottom - top); full.recycle()
             val captured = crop ?: run { processing.set(false); return }
-            recognizer.process(InputImage.fromBitmap(captured, 0))
+            // Ampliar y mejorar contraste antes de OCR para distinguir mejor las letras del diálogo.
+            val enhanced = createOcrBitmap(captured)
+            recognizer.process(InputImage.fromBitmap(enhanced, 0))
                 .addOnSuccessListener { result ->
-                    val dialogueLines = result.textBlocks.flatMap { it.lines }
-                        .filter { line -> (line.boundingBox?.centerY() ?: 0) < captured.height * 0.86f }
+                    val text = result.textBlocks.flatMap { it.lines }
                         .map { it.text.trim() }
-                        .filter { line -> line.isNotEmpty() && !line.matches(Regex("(?i)^(ocultar|saltar|auto|guardar|guardar r\\.?|cargar|prefs|preferencias|menú|menu)$")) }
-                    val text = dialogueLines.joinToString(". ").replace(Regex("\\s+"), " ").trim()
+                        .filter { it.isNotEmpty() }
+                        .joinToString(". ").replace(Regex("\\s+"), " ").trim()
                     if (text.isBlank()) {
                         candidateText = ""; candidateCount = 0
                         Log.d("LectorDialogos", "OCR activo pero no encontró texto en el recorte ${captured.width}x${captured.height}")
@@ -163,11 +155,34 @@ class CaptureService : Service(), TextToSpeech.OnInitListener {
                     }
                 }
                 .addOnFailureListener { error -> Log.e("LectorDialogos", "Falló el reconocimiento OCR en el recorte ${captured.width}x${captured.height}", error) }
-                .addOnCompleteListener { captured.recycle(); processing.set(false) }
+                .addOnCompleteListener { enhanced.recycle(); captured.recycle(); processing.set(false) }
         } catch (error: Exception) {
             runCatching { image.close() }; crop?.recycle(); processing.set(false)
             Log.e("LectorDialogos", "Error procesando la imagen capturada", error)
         }
+    }
+
+
+    private fun createOcrBitmap(source: Bitmap): Bitmap {
+        val scale = 2
+        val output = Bitmap.createBitmap(
+            (source.width * scale).coerceAtMost(4096),
+            (source.height * scale).coerceAtMost(4096),
+            Bitmap.Config.ARGB_8888
+        )
+        val contrast = 1.55f
+        val offset = 128f * (1f - contrast) + 8f
+        val matrix = android.graphics.ColorMatrix(floatArrayOf(
+            0.299f * contrast, 0.587f * contrast, 0.114f * contrast, 0f, offset,
+            0.299f * contrast, 0.587f * contrast, 0.114f * contrast, 0f, offset,
+            0.299f * contrast, 0.587f * contrast, 0.114f * contrast, 0f, offset,
+            0f, 0f, 0f, 1f, 0f
+        ))
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG).apply {
+            colorFilter = android.graphics.ColorMatrixColorFilter(matrix)
+        }
+        android.graphics.Canvas(output).drawBitmap(source, null, android.graphics.Rect(0, 0, output.width, output.height), paint)
+        return output
     }
 
     override fun onInit(status: Int) {
