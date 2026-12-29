@@ -101,6 +101,8 @@ class CaptureService : Service(), TextToSpeech.OnInitListener {
         val metrics = DisplayMetrics()
         @Suppress("DEPRECATION")
         (getSystemService(WINDOW_SERVICE) as WindowManager).defaultDisplay.getRealMetrics(metrics)
+        val readerPrefs = getSharedPreferences("reader", Context.MODE_PRIVATE)
+        if (!readerPrefs.contains("autoSummertime")) readerPrefs.edit().putBoolean("autoSummertime", true).apply()
         worker = HandlerThread("lector-ocr").also { it.start() }
         workerHandler = Handler(worker!!.looper)
         imageReader = ImageReader.newInstance(metrics.widthPixels, metrics.heightPixels, android.graphics.PixelFormat.RGBA_8888, 3)
