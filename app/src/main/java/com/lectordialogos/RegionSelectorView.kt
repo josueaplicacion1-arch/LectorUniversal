@@ -56,7 +56,7 @@ class RegionSelectorView(context: Context, private val onDone: () -> Unit) : Vie
                 val bottom = (bottomPx / viewHeight * 10000f).toInt().coerceIn(top + 1, 10000)
                 context.getSharedPreferences("reader", Context.MODE_PRIVATE).edit()
                     .putInt("left", left).putInt("top", top).putInt("right", right).putInt("bottom", bottom)
-                    .putBoolean("normalizedRegion", true).apply()
+                    .putBoolean("normalizedRegion", true).putBoolean("autoSummertime", false).apply()
                 android.util.Log.i("LectorDialogos", "Zona guardada en selector "+viewWidth+"x"+viewHeight+": "+left+","+top+","+right+","+bottom)
                 Toast.makeText(context, "Zona guardada. Buscando texto…", Toast.LENGTH_SHORT).show()
                 context.startService(Intent(context, CaptureService::class.java).setAction(CaptureService.ACTION_REGION_UPDATED))
