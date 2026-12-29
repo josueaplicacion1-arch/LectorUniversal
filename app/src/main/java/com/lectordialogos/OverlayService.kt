@@ -79,7 +79,7 @@ class OverlayService : Service() {
             selector?.let { runCatching { windowManager.removeView(it) } }; selector = null
         }
         selector = view
-        windowManager.addView(view, params(-1, -1, WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS))
+        windowManager.addView(view, params(-1, -1, WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN))
     }
     override fun onDestroy() {
         removeControls()
