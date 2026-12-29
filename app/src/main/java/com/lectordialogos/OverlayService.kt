@@ -63,8 +63,7 @@ class OverlayService : Service() {
         fun addButton(label: String, action: () -> Unit) {
             panel.addView(Button(this).apply { text = label; setOnClickListener { action() } }, LinearLayout.LayoutParams(245, -2))
         }
-        addButton("🎮 Modo automático Summertime Saga") { startService(Intent(this, CaptureService::class.java).setAction(CaptureService.ACTION_AUTO_MODE)); removeControls() }
-        addButton("Seleccionar zona manualmente") { removeControls(); selectRegion() }
+        addButton("Seleccionar zona de diálogo") { removeControls(); selectRegion() }
         addButton("🔊 Probar / activar voz") { startService(Intent(this, CaptureService::class.java).setAction(CaptureService.ACTION_TEST_VOICE)); removeControls() }
         addButton("Pausar / reanudar") { startService(Intent(this, CaptureService::class.java).setAction(CaptureService.ACTION_TOGGLE_PAUSE)); removeControls() }
         addButton("Detener lectura") { startService(Intent(this, CaptureService::class.java).setAction(CaptureService.ACTION_STOP)); removeControls() }
