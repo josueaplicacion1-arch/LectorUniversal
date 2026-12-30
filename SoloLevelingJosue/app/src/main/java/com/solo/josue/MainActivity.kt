@@ -148,54 +148,50 @@ class MainActivity : Activity() {
 
     private class SceneArt(context: android.content.Context) : View(context) {
         var scene = 0
-        private val p = Paint(Paint.ANTI_ALIAS_FLAG)
-        private fun color(c: Int) { p.color = c; p.shader = null; p.style = Paint.Style.FILL }
-        override fun onDraw(c: Canvas) {
-            super.onDraw(c)
-            val w = width.toFloat(); val h = height.toFloat()
-            val top = when(scene) { 3,4 -> Color.rgb(18,25,58); 5 -> Color.rgb(12,20,43); else -> Color.rgb(24,39,66) }
-            val bottom = when(scene) { 3,4 -> Color.rgb(42,35,89); 5 -> Color.rgb(22,49,86); else -> Color.rgb(9,15,31) }
-            p.shader = LinearGradient(0f,0f,w,h,top,bottom,Shader.TileMode.CLAMP)
-            c.drawRect(0f,0f,w,h,p); p.shader = null
-            // Soft ambient lights and architectural shapes form an original illustrated backdrop.
-            color(Color.argb(35,110,175,255)); c.drawCircle(w*.18f,h*.18f,w*.22f,p)
-            color(Color.argb(28,95,125,255)); c.drawCircle(w*.83f,h*.25f,w*.27f,p)
-            color(Color.rgb(31,45,70)); c.drawRect(0f,h*.68f,w,h,p)
-            color(Color.rgb(45,61,88))
-            for(i in 0..5) c.drawRoundRect(RectF(i*w/5f+8,h*.25f,i*w/5f+w*.12f,h*.68f),8f,8f,p)
-            color(Color.rgb(12,20,37)); c.drawRect(w*.05f,h*.63f,w*.95f,h*.70f,p)
-            // Two original, stylized character silhouettes.
-            drawPerson(c,w*.34f,h*.70f,scene == 3 || scene == 4, false)
-            if(scene != 3 && scene != 4) drawPerson(c,w*.68f,h*.70f,false,true)
-            if(scene == 3 || scene == 4) {
-                color(Color.argb(65,85,170,255)); c.drawCircle(w*.5f,h*.38f,w*.22f,p)
-                color(Color.rgb(130,205,255)); c.drawCircle(w*.5f,h*.38f,9f,p)
-                color(Color.argb(90,90,175,255)); c.drawCircle(w*.5f,h*.38f,w*.16f,p)
-                p.style = Paint.Style.STROKE; p.strokeWidth = 3f
-                color(Color.rgb(125,190,255)); p.style = Paint.Style.STROKE
-                c.drawCircle(w*.5f,h*.38f,w*.20f,p); p.style = Paint.Style.FILL
-                if(scene == 4) {
-                    val cols = intArrayOf(Color.RED,Color.CYAN,Color.YELLOW,Color.GREEN)
-                    for(i in 0..3) { color(cols[i]); c.drawCircle(w*(.32f+i*.12f),h*.23f,8f,p) }
+        private val waiting = android.graphics.BitmapFactory.decodeResource(resources, R.drawable.scene_waiting)
+        private val josue = android.graphics.BitmapFactory.decodeResource(resources, R.drawable.scene_josue)
+        private val jinwoo = android.graphics.BitmapFactory.decodeResource(resources, R.drawable.scene_jinwoo)
+        private val rankS = android.graphics.BitmapFactory.decodeResource(resources, R.drawable.scene_rank_s)
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            val bitmap = when (scene) { 3, 4 -> rankS; 1 -> josue; 2 -> jinwoo; else -> waiting }
+            val vw = width.toFloat(); val vh = height.toFloat()
+            val scale = maxOf(vw / bitmap.width, vh / bitmap.height)
+            val sw = bitmap.width * scale; val sh = bitmap.height * scale
+            val left = (vw - sw) / 2f; val top = (vh - sh) / 2f
+            canvas.drawBitmap(bitmap, null, RectF(left, top, left + sw, top + sh), paint)
+            if (scene == 3 || scene == 4) {
+                val cx = vw * .5f; val cy = vh * .48f
+                val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = Color.argb(if (scene == 4) 105 else 65, 92, 174, 255)
+                    style = Paint.Style.FILL
+                    maskFilter = android.graphics.BlurMaskFilter(42f, android.graphics.BlurMaskFilter.Blur.NORMAL)
+                }
+                canvas.drawCircle(cx, cy, minOf(vw, vh) * .19f, glow)
+                glow.maskFilter = null; glow.color = Color.argb(190, 160, 215, 255)
+                glow.style = Paint.Style.STROKE; glow.strokeWidth = 3f
+                canvas.drawCircle(cx, cy, minOf(vw, vh) * .19f, glow)
+                if (scene == 4) {
+                    val colors = intArrayOf(Color.rgb(255,95,70), Color.CYAN, Color.YELLOW, Color.GREEN)
+                    for (i in colors.indices) {
+                        glow.color = colors[i]; glow.style = Paint.Style.FILL
+                        canvas.drawCircle(vw * (.35f + i * .10f), vh * .28f, 8f, glow)
+                    }
                 }
             }
-            val caption = when(scene) { 0 -> "ASOCIACIÓN DE CAZADORES"; 1 -> "SALA DE EVALUACIÓN"; 2 -> "RESULTADO DEL ANÁLISIS"; 3 -> "LECTURA DE MANÁ"; 4 -> "CLASIFICACIÓN: RANGO S"; else -> "UN NUEVO DESTINO COMIENZA" }
-            color(Color.WHITE); p.textSize = 13f; p.typeface = Typeface.create("sans-serif-medium",Typeface.BOLD)
-            p.textAlign = Paint.Align.CENTER
-            c.drawText(caption,w/2f,h*.91f,p)
-        }
-        private fun drawPerson(c: Canvas, x: Float, base: Float, mage: Boolean, dark: Boolean) {
-            color(if(dark) Color.rgb(8,13,24) else Color.rgb(20,28,45))
-            c.drawOval(RectF(x-28,base-18,x+28,base+2),p)
-            color(if(dark) Color.rgb(17,25,42) else Color.rgb(42,55,78))
-            c.drawRoundRect(RectF(x-20,base-105,x+20,base-22),14f,14f,p)
-            color(if(dark) Color.rgb(22,28,42) else Color.rgb(198,158,133))
-            c.drawCircle(x,base-123,18f,p)
-            color(if(dark) Color.rgb(5,9,18) else Color.rgb(25,22,28))
-            c.drawArc(RectF(x-19,base-143,x+19,base-108),180f,180f,true,p)
-            if(mage) {
-                color(Color.rgb(100,175,255)); c.drawCircle(x+30,base-83,6f,p)
+            val caption = when (scene) {
+                0 -> "ASOCIACIÓN DE CAZADORES"; 1 -> "SALA DE EVALUACIÓN"
+                2 -> "RESULTADO DEL ANÁLISIS"; 3 -> "LECTURA DE MANÁ"
+                4 -> "CLASIFICACIÓN: RANGO S"; else -> "UN NUEVO DESTINO COMIENZA"
             }
+            val label = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.WHITE; textSize = 13f
+                typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+                textAlign = Paint.Align.CENTER; setShadowLayer(5f, 0f, 2f, Color.BLACK)
+            }
+            canvas.drawText(caption, vw / 2f, vh * .94f, label)
         }
     }
+}
 }
