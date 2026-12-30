@@ -2,201 +2,153 @@ package com.solo.josue
 
 import android.app.Activity
 import android.os.Bundle
-import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.LinearGradient
-import android.graphics.Shader
-import android.graphics.Rect
-import android.graphics.RectF
-import android.graphics.Bitmap
+import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
-import android.widget.FrameLayout
-import android.graphics.Color
 
 class MainActivity : Activity() {
-    private lateinit var art: SceneArt
+    private lateinit var sceneImage: ImageView
     private lateinit var speaker: TextView
     private lateinit var dialogue: TextView
-    private lateinit var next: Button
-    private lateinit var choices: LinearLayout
-    private var step = 0
-    private var branch = ""
+    private lateinit var nextButton: Button
+    private lateinit var counter: TextView
+    private var current = 0
 
-    private data class Line(val name: String, val text: String, val scene: Int)
-    private val story = listOf(
-        Line("NARRADOR", "Asociación de Cazadores. Una mañana tranquila, decenas de personas esperan para conocer su rango.", 0),
-        Line("JOSUÉ", "Hola. ¿También estás esperando tu análisis de rango?", 0),
-        Line("SUNG JIN-WOO", "Sí... Es mi primera vez. ¿Y tú?", 0),
-        Line("JOSUÉ", "La mía también. Por cierto, soy Josué. ¿Cómo te llamas?", 0),
-        Line("SUNG JIN-WOO", "Sung Jin-Woo. Mucho gusto.", 0),
-        Line("NARRADOR", "Un empleado abre la puerta y llama al siguiente participante. Jin-Woo se pone de pie.", 1),
-        Line("JOSUÉ", "¡Suerte, Jin-Woo! Espero que te vaya bien.", 1),
-        Line("NARRADOR", "Minutos después, Jin-Woo sale de la sala. Su resultado no parece haber sorprendido a nadie.", 2),
-        Line("SUNG JIN-WOO", "Bueno... supongo que todo sigue igual para mí.", 2),
-        Line("NARRADOR", "Ahora es el turno de Josué. Entra en la sala de evaluación y coloca la mano sobre el cristal mágico.", 3),
-        Line("EXAMINADOR", "Un momento... ¿Qué está pasando con el medidor?", 3),
-        Line("NARRADOR", "El cristal se ilumina con una intensidad extraordinaria. Los examinadores intercambian miradas incrédulas.", 4),
-        Line("EXAMINADOR", "¡Rango S! ¡Es un cazador de rango S!", 4),
-        Line("NARRADOR", "El informe revela una afinidad mágica excepcional: fuego, agua, aire y tierra. Otras capacidades permanecen sin clasificar.", 4),
-        Line("JOSUÉ", "¿Rango S...? No esperaba algo así. Tendré que aprender a controlar todo esto.", 4),
-        Line("NARRADOR", "Al salir, Josué vuelve a encontrarse con Jin-Woo. Sin saberlo, sus destinos acaban de cruzarse.", 5),
-        Line("SUNG JIN-WOO", "¡Josué! ¿Cómo te fue?", 5),
-        Line("JOSUÉ", "Parece que soy rango S. Todavía no entiendo muy bien qué significa, pero espero que volvamos a coincidir.", 5),
-        Line("SUNG JIN-WOO", "¡Vaya! Felicidades. Seguro que nos veremos por ahí.", 5),
-        Line("NARRADOR", "FIN DE LA DEMOSTRACIÓN · El comienzo de una historia que cambiará el mundo de los cazadores.", 5)
+    private data class Scene(val speaker: String, val text: String, val caption: String)
+
+    private val scenes = listOf(
+        Scene("NARRADOR", "Asociación de Cazadores. Una mañana tranquila, varias personas esperan para conocer su rango.", "ASOCIACIÓN DE CAZADORES"),
+        Scene("JOSUÉ", "Hola. ¿También estás esperando tu análisis de rango?", "UNA NUEVA CONVERSACIÓN"),
+        Scene("SUNG JIN-WOO", "Sí. Es mi primera vez. ¿Y tú?", "SALA DE ESPERA"),
+        Scene("JOSUÉ", "La mía también. Por cierto, soy Josué. ¿Cómo te llamas?", "SALA DE ESPERA"),
+        Scene("SUNG JIN-WOO", "Sung Jin-Woo. Mucho gusto.", "SALA DE ESPERA"),
+        Scene("NARRADOR", "Un empleado abre la puerta y llama al siguiente participante. Jin-Woo se pone de pie.", "LLAMADO A EVALUACIÓN"),
+        Scene("JOSUÉ", "¡Suerte, Jin-Woo! Espero que te vaya bien.", "SALA DE EVALUACIÓN"),
+        Scene("NARRADOR", "Minutos después, Jin-Woo sale de la sala. Su resultado no parece haber cambiado su vida.", "DESPUÉS DEL ANÁLISIS"),
+        Scene("SUNG JIN-WOO", "Bueno... supongo que todo sigue igual para mí.", "DESPUÉS DEL ANÁLISIS"),
+        Scene("NARRADOR", "Ahora es el turno de Josué. Entra en la sala y coloca la mano sobre el cristal mágico.", "LECTURA DE MANÁ"),
+        Scene("EXAMINADOR", "Un momento... ¡La energía está aumentando!", "LECTURA DE MANÁ"),
+        Scene("NARRADOR", "El cristal se ilumina con una intensidad extraordinaria. Los examinadores no pueden creer la lectura.", "RESULTADO EXTRAORDINARIO"),
+        Scene("EXAMINADOR", "¡Rango S! ¡Tenemos un cazador de rango S!", "CLASIFICACIÓN: RANGO S"),
+        Scene("NARRADOR", "El informe revela afinidad con cuatro elementos: fuego, agua, aire y tierra. Otras capacidades todavía no han sido clasificadas.", "AFINIDADES ELEMENTALES"),
+        Scene("JOSUÉ", "¿Rango S...? No esperaba algo así. Tendré que aprender a controlar estos poderes.", "AFINIDADES ELEMENTALES"),
+        Scene("NARRADOR", "Al salir, Josué vuelve a encontrarse con Jin-Woo. Sus destinos acaban de cruzarse.", "UN NUEVO ENCUENTRO"),
+        Scene("SUNG JIN-WOO", "¡Josué! ¿Cómo te fue?", "UN NUEVO ENCUENTRO"),
+        Scene("JOSUÉ", "Parece que soy rango S. Todavía no entiendo muy bien qué significa.", "UN NUEVO ENCUENTRO"),
+        Scene("SUNG JIN-WOO", "¡Vaya! Felicidades. Seguro que volveremos a vernos.", "UN NUEVO DESTINO"),
+        Scene("NARRADOR", "FIN DE LA DEMOSTRACIÓN. Este es solo el comienzo de la historia de Josué en el mundo de los cazadores.", "FIN")
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.statusBarColor = Color.rgb(7, 12, 27)
         window.navigationBarColor = Color.rgb(7, 12, 27)
-        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(10), dp(16), dp(14))
             setBackgroundColor(Color.rgb(7, 12, 27))
-            setPadding(18, 12, 18, 18)
         }
-        val title = TextView(this).apply {
+
+        val heading = TextView(this).apply {
             text = "SOLO LEVELING  ·  JOSUÉ"
-            setTextColor(Color.rgb(130, 190, 255)); textSize = 13f
-            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-            gravity = Gravity.CENTER; letterSpacing = 0.16f
-            setPadding(0, 4, 0, 10)
+            textSize = 15f
+            setTextColor(Color.rgb(145, 198, 255))
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            letterSpacing = 0.08f
+            setPadding(0, 0, 0, dp(8))
         }
-        art = SceneArt(this)
-        root.addView(title, LinearLayout.LayoutParams(-1, 38))
-        root.addView(art, LinearLayout.LayoutParams(-1, LinearLayout.LayoutParams.WRAP_CONTENT))
+        root.addView(heading, LinearLayout.LayoutParams(-1, dp(34)))
+
+        sceneImage = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            setBackgroundColor(Color.rgb(18, 35, 61))
+            contentDescription = "Ilustración de la escena"
+        }
+        val imageParams = LinearLayout.LayoutParams(-1, 0, 1f).apply {
+            bottomMargin = dp(12)
+        }
+        root.addView(sceneImage, imageParams)
 
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(16, 13, 16, 12)
-            background = rounded(Color.rgb(14, 24, 46), 22)
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+            background = rounded(Color.rgb(15, 27, 49), 18)
+        }
+
+        counter = TextView(this).apply {
+            textSize = 11f
+            setTextColor(Color.rgb(130, 165, 205))
+            gravity = Gravity.END
         }
         speaker = TextView(this).apply {
-            textSize = 13f; setTextColor(Color.rgb(104, 177, 255))
+            textSize = 13f
+            setTextColor(Color.rgb(105, 180, 255))
             typeface = Typeface.DEFAULT_BOLD
+            setPadding(0, dp(4), 0, 0)
         }
         dialogue = TextView(this).apply {
-            textSize = 17f; setTextColor(Color.WHITE)
-            setLineSpacing(5f, 1f); setPadding(0, 8, 0, 12)
+            textSize = 17f
+            setTextColor(Color.WHITE)
+            setLineSpacing(dp(3).toFloat(), 1f)
+            setPadding(0, dp(8), 0, dp(12))
         }
-        choices = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        next = Button(this).apply {
+        nextButton = Button(this).apply {
             text = "CONTINUAR  ›"
-            isAllCaps = false; textSize = 15f
-            setTextColor(Color.WHITE); background = rounded(Color.rgb(31, 105, 205), 14)
-            setOnClickListener { advance() }
+            isAllCaps = false
+            textSize = 15f
+            setTextColor(Color.WHITE)
+            background = rounded(Color.rgb(35, 112, 210), 12)
+            setOnClickListener { showNext() }
         }
+
+        panel.addView(counter)
         panel.addView(speaker)
         panel.addView(dialogue)
-        panel.addView(choices)
-        panel.addView(next, LinearLayout.LayoutParams(-1, 52))
+        panel.addView(nextButton, LinearLayout.LayoutParams(-1, dp(50)))
         root.addView(panel, LinearLayout.LayoutParams(-1, LinearLayout.LayoutParams.WRAP_CONTENT))
+
         setContentView(root)
-        showLine()
+        loadIllustration()
+        showScene()
     }
 
-    private fun rounded(color: Int, radius: Int) = android.graphics.drawable.GradientDrawable().apply {
-        setColor(color); cornerRadius = radius.toFloat()
-    }
-
-    private fun advance() {
-        if (step == 1 && branch.isEmpty()) {
-            choices.removeAllViews()
-            addChoice("Saludarlo con confianza") { branch = "friendly"; step++; showLine() }
-            addChoice("Preguntarle si está nervioso") { branch = "nervous"; step++; showLine() }
-            next.visibility = View.GONE
-            return
-        }
-        if (step == 2 && branch.isNotEmpty()) {
-            // The selected response is reflected in the following dialogue.
-        }
-        if (step < story.lastIndex) step++ else step = 0
-        showLine()
-    }
-
-    private fun addChoice(label: String, action: () -> Unit) {
-        val b = Button(this).apply {
-            text = label; isAllCaps = false; textSize = 14f
-            setTextColor(Color.WHITE); background = rounded(Color.rgb(35, 65, 105), 12)
-            setOnClickListener { action() }
-        }
-        val lp = LinearLayout.LayoutParams(-1, 48); lp.bottomMargin = 7
-        choices.addView(b, lp)
-    }
-
-    private fun showLine() {
-        val line = story[step]
-        speaker.text = line.name
-        dialogue.text = line.text
-        art.scene = line.scene
-        art.invalidate()
-        choices.removeAllViews()
-        next.visibility = View.VISIBLE
-        if (step == story.lastIndex) next.text = "VOLVER A COMENZAR  ↻" else next.text = "CONTINUAR  ›"
-        if (step == 2 && branch.isNotEmpty()) {
-            dialogue.text = if (branch == "friendly")
-                "JOSUÉ: ¡Mucho gusto! Espero que nos vaya bien a los dos.\n\nSUNG JIN-WOO: Gracias. Lo mismo digo."
-            else
-                "JOSUÉ: ¿Estás nervioso por el resultado?\n\nSUNG JIN-WOO: Un poco, pero ya veremos qué sucede."
+    private fun loadIllustration() {
+        // ImageView maneja la carga del recurso; si no existe o falla, la historia sigue funcionando.
+        try {
+            val id = resources.getIdentifier("scene_master", "drawable", packageName)
+            if (id != 0) sceneImage.setImageResource(id)
+        } catch (_: Exception) {
+            sceneImage.setImageDrawable(null)
+            sceneImage.setBackgroundColor(Color.rgb(18, 35, 61))
         }
     }
 
-    private class SceneArt(context: android.content.Context) : View(context) {
-        var scene = 0
-        private val master = android.graphics.BitmapFactory.decodeResource(resources, R.drawable.scene_master)
-        private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-            val measuredWidth = MeasureSpec.getSize(widthMeasureSpec)
-            val measuredHeight = (measuredWidth * 9f / 16f).toInt()
-            setMeasuredDimension(measuredWidth, measuredHeight)
-        }
-
-        override fun onDraw(canvas: Canvas) {
-            super.onDraw(canvas)
-            val vw = width.toFloat(); val vh = height.toFloat()
-            val src = when (scene) {
-                1 -> Rect(0, 0, master.width * 2 / 3, master.height * 2 / 3)
-                2 -> Rect(master.width / 3, 0, master.width, master.height * 2 / 3)
-                else -> Rect(0, 0, master.width, master.height)
-            }
-            canvas.drawBitmap(master, src, RectF(0f, 0f, vw, vh), paint)
-            if (scene == 3 || scene == 4) {
-                val cx = vw * .5f; val cy = vh * .48f
-                val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = Color.argb(if (scene == 4) 105 else 65, 92, 174, 255)
-                    style = Paint.Style.FILL
-                    maskFilter = android.graphics.BlurMaskFilter(42f, android.graphics.BlurMaskFilter.Blur.NORMAL)
-                }
-                canvas.drawCircle(cx, cy, minOf(vw, vh) * .19f, glow)
-                glow.maskFilter = null; glow.color = Color.argb(190, 160, 215, 255)
-                glow.style = Paint.Style.STROKE; glow.strokeWidth = 3f
-                canvas.drawCircle(cx, cy, minOf(vw, vh) * .19f, glow)
-                if (scene == 4) {
-                    val colors = intArrayOf(Color.rgb(255,95,70), Color.CYAN, Color.YELLOW, Color.GREEN)
-                    for (i in colors.indices) {
-                        glow.color = colors[i]; glow.style = Paint.Style.FILL
-                        canvas.drawCircle(vw * (.35f + i * .10f), vh * .28f, 8f, glow)
-                    }
-                }
-            }
-            val caption = when (scene) {
-                0 -> "ASOCIACIÓN DE CAZADORES"; 1 -> "SALA DE EVALUACIÓN"
-                2 -> "RESULTADO DEL ANÁLISIS"; 3 -> "LECTURA DE MANÁ"
-                4 -> "CLASIFICACIÓN: RANGO S"; else -> "UN NUEVO DESTINO COMIENZA"
-            }
-            val label = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.WHITE; textSize = 13f
-                typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-                textAlign = Paint.Align.CENTER; setShadowLayer(5f, 0f, 2f, Color.BLACK)
-            }
-            canvas.drawText(caption, vw / 2f, vh * .94f, label)
-        }
+    private fun showNext() {
+        current = if (current < scenes.lastIndex) current + 1 else 0
+        showScene()
     }
+
+    private fun showScene() {
+        val scene = scenes[current]
+        counter.text = "ESCENA ${current + 1} / ${scenes.size}  ·  ${scene.caption}"
+        speaker.text = scene.speaker
+        dialogue.text = scene.text
+        nextButton.text = if (current == scenes.lastIndex) "VOLVER A COMENZAR  ↻" else "CONTINUAR  ›"
+    }
+
+    private fun rounded(color: Int, radius: Int) = GradientDrawable().apply {
+        setColor(color)
+        cornerRadius = dp(radius).toFloat()
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 }
