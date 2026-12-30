@@ -51,7 +51,7 @@ class MainActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.rgb(7, 12, 27))
-            setPadding(dp(14), dp(8), dp(14), dp(12))
+            setPadding(dp(14), dp(30), dp(14), dp(24))
         }
         val title = TextView(this).apply {
             text = "SOLO LEVELING  ·  JOSUÉ"
@@ -71,7 +71,7 @@ class MainActivity : Activity() {
             scaleType = ImageView.ScaleType.CENTER_CROP
             contentDescription = "Ilustración de la historia"
             setBackgroundColor(Color.rgb(20, 38, 62))
-            try { setImageResource(R.drawable.scene_master) } catch (_: Exception) { setImageDrawable(null) }
+            setImageResource(R.drawable.scene_waiting)
         }
         frame.addView(image, FrameLayout.LayoutParams(-1, -1))
         caption = TextView(this).apply {
@@ -85,7 +85,9 @@ class MainActivity : Activity() {
         val cp = FrameLayout.LayoutParams(-1, dp(34), Gravity.BOTTOM)
         cp.setMargins(dp(10), 0, dp(10), dp(10))
         frame.addView(caption, cp)
-        root.addView(frame, LinearLayout.LayoutParams(-1, 0, 1f).apply {
+        val sceneWidthPx = resources.displayMetrics.widthPixels - dp(28)
+        val sceneHeightPx = sceneWidthPx * 9 / 16
+        root.addView(frame, LinearLayout.LayoutParams(-1, sceneHeightPx).apply {
             topMargin = dp(5); bottomMargin = dp(12)
         })
 
