@@ -26,12 +26,6 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-      - name: Preparar ilustración
-        run: |
-          DEST="$GITHUB_WORKSPACE/SoloLevelingNuevo/app/src/main/res/drawable-nodpi"
-          mkdir -p "$DEST"
-          python3 -c "import base64,pathlib; p=pathlib.Path('$GITHUB_WORKSPACE/assets/scene.jpg.b64'); b=base64.b64decode(p.read_text()); assert b[:2] == bytes([255,216]) and len(b) > 10000; pathlib.Path('$DEST/scene_waiting.jpg').write_bytes(b)"
-          test -s "$DEST/scene_waiting.jpg"
       - name: Compilar APK
         run: gradle --no-daemon :app:assembleDebug
       - name: Publicar APK
