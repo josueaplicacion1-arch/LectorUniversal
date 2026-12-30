@@ -69,7 +69,7 @@ class MainActivity : Activity() {
         }
         art = SceneArt(this)
         root.addView(title, LinearLayout.LayoutParams(-1, 38))
-        root.addView(art, LinearLayout.LayoutParams(-1, 0, 1f))
+        root.addView(art, LinearLayout.LayoutParams(-1, LinearLayout.LayoutParams.WRAP_CONTENT))
 
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -153,6 +153,12 @@ class MainActivity : Activity() {
         private val jinwoo = android.graphics.BitmapFactory.decodeResource(resources, R.drawable.scene_jinwoo)
         private val rankS = android.graphics.BitmapFactory.decodeResource(resources, R.drawable.scene_rank_s)
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+            val measuredWidth = MeasureSpec.getSize(widthMeasureSpec)
+            val measuredHeight = (measuredWidth * 9f / 16f).toInt()
+            setMeasuredDimension(measuredWidth, measuredHeight)
+        }
+
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
             val bitmap = when (scene) { 3, 4 -> rankS; 1 -> josue; 2 -> jinwoo; else -> waiting }
