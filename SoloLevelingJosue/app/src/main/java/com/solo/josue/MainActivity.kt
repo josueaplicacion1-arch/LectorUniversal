@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.graphics.LinearGradient
 import android.graphics.Shader
 import android.graphics.RectF
+import android.graphics.Bitmap
 import android.graphics.Typeface
 import android.view.Gravity
 import android.view.View
@@ -148,10 +149,7 @@ class MainActivity : Activity() {
 
     private class SceneArt(context: android.content.Context) : View(context) {
         var scene = 0
-        private val waiting = android.graphics.BitmapFactory.decodeResource(resources, R.drawable.scene_waiting)
-        private val josue = android.graphics.BitmapFactory.decodeResource(resources, R.drawable.scene_josue)
-        private val jinwoo = android.graphics.BitmapFactory.decodeResource(resources, R.drawable.scene_jinwoo)
-        private val rankS = android.graphics.BitmapFactory.decodeResource(resources, R.drawable.scene_rank_s)
+        private val master = android.graphics.BitmapFactory.decodeResource(resources, R.drawable.scene_master)
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
             val measuredWidth = MeasureSpec.getSize(widthMeasureSpec)
@@ -161,12 +159,13 @@ class MainActivity : Activity() {
 
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
-            val bitmap = when (scene) { 3, 4 -> rankS; 1 -> josue; 2 -> jinwoo; else -> waiting }
             val vw = width.toFloat(); val vh = height.toFloat()
-            val scale = maxOf(vw / bitmap.width, vh / bitmap.height)
-            val sw = bitmap.width * scale; val sh = bitmap.height * scale
-            val left = (vw - sw) / 2f; val top = (vh - sh) / 2f
-            canvas.drawBitmap(bitmap, null, RectF(left, top, left + sw, top + sh), paint)
+            val src = when (scene) {
+                1 -> Rect(0, 0, master.width * 2 / 3, master.height * 2 / 3)
+                2 -> Rect(master.width / 3, 0, master.width, master.height * 2 / 3)
+                else -> Rect(0, 0, master.width, master.height)
+            }
+            canvas.drawBitmap(master, src, RectF(0f, 0f, vw, vh), paint)
             if (scene == 3 || scene == 4) {
                 val cx = vw * .5f; val cy = vh * .48f
                 val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
