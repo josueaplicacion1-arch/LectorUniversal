@@ -74,6 +74,8 @@ class MainActivity : Activity() {
             setImageResource(R.drawable.scene_waiting)
         }
         frame.addView(image, FrameLayout.LayoutParams(-1, -1))
+        // Tocar la ilustración también avanza la historia, como en una novela visual.
+        frame.setOnClickListener { advanceStory() }
         caption = TextView(this).apply {
             setTextColor(Color.WHITE)
             textSize = 12f
@@ -114,13 +116,20 @@ class MainActivity : Activity() {
             setTextColor(Color.WHITE)
             background = rounded(Color.rgb(31, 105, 205), 13)
             minHeight = dp(48)
-            setOnClickListener { index = if (index < story.lastIndex) index + 1 else 0; showLine() }
+            setOnClickListener { advanceStory() }
         }
         panel.addView(speaker)
         panel.addView(dialogue)
         panel.addView(next, LinearLayout.LayoutParams(-1, dp(50)))
         root.addView(panel, LinearLayout.LayoutParams(-1, LinearLayout.LayoutParams.WRAP_CONTENT))
+        // La zona de diálogo también responde al toque; el botón sigue disponible.
+        panel.setOnClickListener { advanceStory() }
         setContentView(root)
+        showLine()
+    }
+
+    private fun advanceStory() {
+        index = if (index < story.lastIndex) index + 1 else 0
         showLine()
     }
 
