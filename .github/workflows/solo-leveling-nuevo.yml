@@ -33,7 +33,7 @@ jobs:
           python3 -c "import base64,pathlib; p=pathlib.Path('$GITHUB_WORKSPACE/assets/scene.jpg.b64'); b=base64.b64decode(p.read_text()); assert b[:2] == bytes([255,216]) and len(b) > 10000; pathlib.Path('$DEST/scene_waiting.jpg').write_bytes(b)"
           test -s "$DEST/scene_waiting.jpg"
       - name: Compilar APK
-        run: gradle --no-daemon assembleDebug
+        run: gradle --no-daemon :app:assembleDebug
       - name: Publicar APK
         uses: actions/upload-artifact@v4
         with:
