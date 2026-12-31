@@ -36,14 +36,34 @@ class MainActivity : Activity() {
     private fun updateScene(){ counter.text="ESCENA ${scene+1} / 4"; caption.text=lines[scene]; art.invalidate() }
 
     inner class SceneArt : View(this@MainActivity) {
-        private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-        private val scenes: Bitmap = assets.open("scenes.jpg").use { BitmapFactory.decodeStream(it) }
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG).apply {
+            isFilterBitmap = true
+        }
+        private val scenes: Bitmap = assets.open("scenes.jpg").use {
+            BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inScaled = false })
+        }.apply { setHasMipMap(true) }
+
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
+            canvas.drawColor(Color.BLACK)
             val col = scene % 2
             val row = scene / 2
-            val src = Rect(col * 256, row * 144, (col + 1) * 256, (row + 1) * 144)
-            val dst = Rect(0, 0, width, height)
+            val cellWidth = scenes.width / 2
+            val cellHeight = scenes.height / 2
+            val src = Rect(
+                col * cellWidth,
+                row * cellHeight,
+                (col + 1) * cellWidth,
+                (row + 1) * cellHeight
+            )
+
+            // Preserve the illustration's original 16:9 proportions instead of stretching it.
+            val scale = minOf(width.toFloat() / cellWidth, height.toFloat() / cellHeight)
+            val dstWidth = (cellWidth * scale).toInt()
+            val dstHeight = (cellHeight * scale).toInt()
+            val left = (width - dstWidth) / 2
+            val top = (height - dstHeight) / 2
+            val dst = Rect(left, top, left + dstWidth, top + dstHeight)
             canvas.drawBitmap(scenes, src, dst, paint)
         }
     }
