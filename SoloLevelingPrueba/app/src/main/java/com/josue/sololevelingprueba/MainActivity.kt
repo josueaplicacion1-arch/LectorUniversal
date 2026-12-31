@@ -40,7 +40,7 @@ class MainActivity : Activity() {
             isFilterBitmap = true
         }
         private val scenes: Bitmap = assets.open("scenes.jpg").use {
-            BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inScaled = false })
+            requireNotNull(BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inScaled = false }))
         }.apply { setHasMipMap(true) }
 
         override fun onDraw(canvas: Canvas) {
