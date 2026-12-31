@@ -1,0 +1,1 @@
+Rebuild with corrected aspect-ratio rendering and filtered bitmap scaling.
